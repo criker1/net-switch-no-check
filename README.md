@@ -1,3 +1,36 @@
+> **Unofficial Fork Notice**
+>
+> This is an unofficial fork of [kekawia/net-switch](https://github.com/kekawia/net-switch). It is not affiliated with, endorsed by, or signed by the upstream project (the upstream SignPath code-signing policy does not apply to builds from this repository).
+
+## What Changed
+
+Upstream Net Switch refuses to install or start on Windows if any ancestor directory of its program or data folder (such as `C:\`, `C:\ProgramData`, or `C:\Program Files`) is owned by or writable by a non-administrator account.
+
+This fork modifies `internal/wintrust/path_windows.go` (`judge()`) to return early when `as != ours`, skipping ownership and DACL checks on ancestor directories:
+
+* **Bypassed:** Ownership and permission (DACL) checks on parent/ancestor directories (roles `above`, `driveTop`, and `newFolder`).
+* **Unchanged:** Reparse-point/symlink rejection (`FILE_ATTRIBUTE_REPARSE_POINT`) and security checks/hardening on Net Switch's own installation and data files (`as == ours`).
+
+## Security Risks
+
+Bypassing ancestor directory verification removes a deliberate defense against **Local Privilege Escalation (LPE)**:
+
+* Net Switch runs two Windows services (`NetSwitch` and `NetSwitchEngine`) as `LocalSystem`.
+* On Windows, a non-administrator user who owns an ancestor directory (such as `C:\ProgramData`) implicitly holds `WRITE_DAC` and can change its ACLs or manipulate subdirectories without UAC elevation.
+* Because this fork does not reject untrusted ancestor directories, any unprivileged or malicious process running under such an account could potentially tamper with paths accessed by the `LocalSystem` services and escalate privileges to `SYSTEM`.
+
+**Recommendation:** If possible, fix the ownership/permissions of `C:\` and `C:\ProgramData` and use the official upstream release instead. Only use this fork on a trusted, single-user PC if you cannot change ancestor ownership and explicitly accept the privilege escalation risk. Do not use it on multi-user, shared, or managed systems.
+
+## Updates
+
+* **Built-in updater points to upstream:** Net Switch's built-in update check queries the official `kekawia/net-switch` repository. Running an in-app update will replace this fork with official upstream binaries and restore the ancestor folder check, which will prevent Net Switch from starting again.
+* **Disable automatic update checks:** After installing this fork, turn off **Check for updates** in Net Switch settings.
+* **How to update:** New versions require merging/rebasing upstream changes into this fork and rebuilding the installer locally.
+
+## License
+
+Net Switch's own code remains licensed under the MIT License (see `LICENSE`, Copyright (c) 2026 kekawia). Third-party components bundled in the installer (including Wintun, Microsoft Edge WebView2 Loader, Go, gVisor, and Lucide icons) remain under their respective licenses as documented in `THIRD_PARTY_NOTICES.md` and the `licenses/` directory.
+
 # Net Switch: per-app internet for Windows
 
 Choose which internet connection each Windows app uses.
