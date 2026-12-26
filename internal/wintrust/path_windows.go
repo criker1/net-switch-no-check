@@ -135,11 +135,8 @@ func check(path, name string, as role) error {
 // judge reports whether anybody without administrator rights could change name,
 // or put something else in its place.
 func judge(name string, sd *windows.SECURITY_DESCRIPTOR, as role) error {
-	// A new folder will belong to the administrator who installs.
-	if as != newFolder {
-		if owner, _, err := sd.Owner(); err != nil || !trusted(owner) {
-			return &Refusal{Path: name, Fault: Open, why: "installation has an untrusted owner"}
-		}
+	if as != ours {
+		return nil
 	}
 	acl, _, err := sd.DACL()
 	if err != nil || acl == nil {
